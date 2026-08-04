@@ -1,5 +1,8 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -16,6 +19,8 @@ jobs:
       - run: |
           for i in $(seq 1 30); do curl -fsS http://localhost:8081/actuator/health && curl -fsS http://localhost:8082/actuator/health && break || sleep 2; done
       - run: make parity NS=ci
-      - run: cat parity/report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: cat parity/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4.6.2
+        if: always()
         with: {name: parity-report, path: parity/report.md}
