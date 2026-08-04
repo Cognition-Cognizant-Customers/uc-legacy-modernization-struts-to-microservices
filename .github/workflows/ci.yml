@@ -1,0 +1,21 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-java@v4.7.1
+        with: {distribution: temurin, java-version: '21', cache: maven}
+      - run: make build
+      - run: make test
+      - run: pip install ruff==0.12.2 semgrep==1.126.0 pyyaml==6.0.2
+      - run: make lint
+      - run: make sast
+      - run: make up NS=ci
+      - run: |
+          for i in $(seq 1 30); do curl -fsS http://localhost:8081/actuator/health && curl -fsS http://localhost:8082/actuator/health && break || sleep 2; done
+      - run: make parity NS=ci
+      - run: cat parity/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4.6.2
+        with: {name: parity-report, path: parity/report.md}
